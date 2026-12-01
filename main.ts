@@ -34,5 +34,18 @@ const outPath = join(outDir, "entry.txt");
 writeFileSync(outPath, LINE, "utf8");
 const back = readFileSync(outPath, "utf8");
 if (back !== LINE) fail("read-back mismatch");
+// Second verification pass: re-check every gate against the bytes read back.
+if (back !== back.trim()) fail("read-back has leading or trailing whitespace");
+if (back.length === 0 || back.length > MAX_CHARS) {
+  fail(`read-back is ${back.length} chars, limit is ${MAX_CHARS}`);
+}
+const wordsBack = back.trim().split(/\s+/).length;
+if (wordsBack > MAX_WORDS) fail(`read-back is ${wordsBack} words, limit is ${MAX_WORDS}`);
+if (back.includes("\n") || back.includes("\r")) fail("read-back contains a newline");
+if (!/[.!?]$/.test(back)) fail("read-back does not end with terminal punctuation");
+const sentencesBack = back.split(/(?<=[.!?])\s+(?=[A-Z0-9"\u201c])/).length;
+if (sentencesBack !== 1) fail(`read-back has ${sentencesBack} sentences, expected 1`);
+if (wordsBack < 3) fail("read-back is too short");
 console.log(`wrote ${back.length} chars to ${outPath}`);
+console.log(`second pass: ${back.length} chars, ${wordsBack} words, 1 sentence — gates hold`);
 console.log(back);
